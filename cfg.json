@@ -1,8 +1,16 @@
 {
   "main": {
     "BOT_TOKEN": "",
-    "ADMINS": [
-      123123123
+    "ADMINS": []
+  },
+  "WebOn": false,
+  "webapp": {
+    "HOST": "127.0.0.1",
+    "PORT": 8000,
+    "URL": "",
+    "CORS_ORIGINS": [
+      "http://localhost:5173",
+      "http://127.0.0.1:5173"
     ]
   }
 }

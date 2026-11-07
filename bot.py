@@ -1,87 +1,54 @@
 import asyncio
 import logging
 
-import betterlogging as bl
 from aiogram import Bot, Dispatcher
 from aiogram.client.default import DefaultBotProperties
+from aiogram.enums import ParseMode
 from aiogram.fsm.storage.memory import MemoryStorage
 
-from tgbot.config import load_config, Config
+from tgbot.config import Config, load_config
 from tgbot.handlers import routers_list
 from tgbot.middlewares.config import ConfigMiddleware
 from tgbot.services import broadcaster
 
 
-async def on_startup(bot: Bot, admin_ids: list[int]):
+async def on_startup(bot: Bot, admin_ids: list[int]) -> None:
     await broadcaster.broadcast(bot, admin_ids, "[Only for Admins] Bot ON")
 
 
-def register_global_middlewares(dp: Dispatcher, config: Config, session_pool=None):
-    """
-    Register global middlewares for the given dispatcher.
-    Global middlewares here are the ones that are applied to all the handlers (you specify the type of update)
-
-    :param dp: The dispatcher instance.
-    :type dp: Dispatcher
-    :param config: The configuration object from the loaded configuration.
-    :param session_pool: Optional session pool object for the database using SQLAlchemy.
-    :return: None
-    """
-    middleware_types = [
-        ConfigMiddleware(config),
-        # DatabaseMiddleware(session_pool),
-    ]
-
-    for middleware_type in middleware_types:
-        dp.message.outer_middleware(middleware_type)
-        dp.callback_query.outer_middleware(middleware_type)
+def register_global_middlewares(dp: Dispatcher, config: Config) -> None:
+    dp.update.outer_middleware(ConfigMiddleware(config))
 
 
-def setup_logging():
-    """
-    Set up logging configuration for the application.
-
-    This method initializes the logging configuration for the application.
-    It sets the log level to INFO and configures a basic colorized log for
-    output. The log format includes the filename, line number, log level,
-    timestamp, logger name, and log message.
-
-    Returns:
-        None
-
-    Example usage:
-        setup_logging()
-    """
-    log_level = logging.INFO
-    bl.basic_colorized_config(level=log_level)
-
+def setup_logging() -> None:
     logging.basicConfig(
         level=logging.INFO,
-        format="%(filename)s:%(lineno)d #%(levelname)-8s [%(asctime)s] - %(name)s - %(message)s",
+        format="%(asctime)s | %(levelname)s | %(name)s | %(message)s",
     )
-    logger = logging.getLogger(__name__)
-    logger.info("Starting bot")
 
 
-async def main():
+async def main() -> None:
     setup_logging()
-
-    config = load_config("cfg.json")
-    storage = MemoryStorage()
-
-    bot = Bot(token=config.tg_bot.token, default=DefaultBotProperties(parse_mode='HTML'))
-    dp = Dispatcher(storage=storage)
-
+    config = load_config()
+    dp = Dispatcher(storage=MemoryStorage())
     dp.include_routers(*routers_list)
-
     register_global_middlewares(dp, config)
 
-    await on_startup(bot, config.tg_bot.admins_ids)
-    await dp.start_polling(bot)
+    async with Bot(
+        token=config.tg_bot.token,
+        default=DefaultBotProperties(parse_mode=ParseMode.HTML),
+    ) as bot:
+        await on_startup(bot, config.tg_bot.admins_ids)
+        if config.web_on:
+            from webapp.server import run_with_web
+
+            await run_with_web(dp, bot, config)
+        else:
+            await dp.start_polling(bot, close_bot_session=False)
 
 
 if __name__ == "__main__":
     try:
         asyncio.run(main())
     except (KeyboardInterrupt, SystemExit):
-        logging.error("БОТ ВЫКЛЮЧЕН!")
+        logging.info("Бот остановлен")
