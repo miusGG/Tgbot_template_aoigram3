@@ -1,0 +1,4 @@
+interface:
+  display_name: "Наставник по Telegram-шаблону"
+  short_description: "Весь шаблон: aiogram, сервисы, FastAPI и frontend"
+  default_prompt: "Используй $learn-tgbot-template, чтобы помочь мне освоить весь шаблон: выясни мой уровень и цель, затем предложи небольшую задачу по боту или веб-приложению."

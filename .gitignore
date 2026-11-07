@@ -13,3 +13,4 @@ frontend/dist/
 !/README.md
 !/frontend/*.md
 !/frontend/**/*.md
+!/skills/**/*.md
